@@ -43,9 +43,9 @@ their own sake.
 
 ## Context budget
 
-The body is what every activation pays. v0.4.0 is about 7.9k characters. Keep new body text
-under roughly 8k characters unless a measured benefit justifies the cost; add a reference
-instead. A reference is paid only when its trigger is reached.
+The body is what every activation pays. v0.4.0 is about 7.6k characters. Keep new body
+text under roughly 8k characters unless a measured benefit justifies the cost; add a
+reference instead. A reference is paid only when its trigger is reached.
 
 ## Sanitization
 

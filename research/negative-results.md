@@ -9,8 +9,9 @@ The 0.2.0 revision added useful RED and branch material but was not promoted:
 - It described host-forced continuations as model choices.
 - It guaranteed delivery and completeness more strongly than the host supports.
 - It introduced an unsafe universal no-rerun rule.
-- It presented a token bound from an uncalibrated chars/4 estimate.
-- One reviewer recommendation (delete the watched value, then expect a cache hit) was wrong
+- Its staging notes gave a token estimate from chars/4 without a tokenizer; that is not a
+  measured token count.
+- One evidence recommendation (delete the watched value, then expect a cache hit) was wrong
   because the cache revalidated on every call.
 
 The version remains tagged for history.

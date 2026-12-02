@@ -5,7 +5,11 @@ cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-python3 verify.py > "$tmp/fail" || [ $? -eq 1 ]
+set +e
+python3 verify.py > "$tmp/fail"
+status=$?
+set -e
+test "$status" -eq 1
 diff -u expected-fail.txt "$tmp/fail"
 
 python3 verify.py --docs fixture-fixed/docs/ICONS.md > "$tmp/pass"

@@ -39,6 +39,15 @@ def main():
         print(f"ERROR: {exc}")
         return 2
 
+    def claim_for(keywords):
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            low = sentence.lower()
+            if any(word in low for word in keywords):
+                found = re.search(r"(\d+)\s*[x×]\s*(\d+)", sentence)
+                if found:
+                    return int(found.group(1)), int(found.group(2))
+        return None
+
     if not claims:
         print(f"ERROR: no WxH claim in {args.docs}")
         return 2
@@ -49,12 +58,13 @@ def main():
         print(f"ERROR: no OUT_SIZE in {args.tool}")
         return 2
 
-    documented = claims[0]
+    documented = claim_for(("ship", "override icon")) or claims[0]
+    documented_generator = claim_for(("generator",))
     generator = int(match.group(1))
     distinct = sorted(set(sizes))
     findings = []
 
-    print(f"doc claim (first): {documented[0]}x{documented[1]}")
+    print(f"doc claim (shipped): {documented[0]}x{documented[1]}")
     if len(distinct) == 1:
         print(f"shipped icons: {len(icons)} files, all {distinct[0][0]}x{distinct[0][1]}")
     else:
@@ -77,7 +87,7 @@ def main():
         print("ok: generator output matches the shipped size")
     else:
         mentions_generator = "generator" in text.lower()
-        names_value = any(dim[0] == generator for dim in claims[1:])
+        names_value = documented_generator == (generator, generator)
         if mentions_generator and names_value:
             print(f"ok: generator canvas {generator}x{generator} is documented as a separate role")
         else:

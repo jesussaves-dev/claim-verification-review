@@ -11,7 +11,7 @@ Initial preserved version, as recorded in the 2026-12-02 skill review.
 - Claim inventory, premise validation, RED/reproduction discipline, fixture and process
   ownership, clean-base rebuilds, CI classification, evidence grading.
 - One reference: `references/external-contract-verification.md`.
-- Body: 6,193 characters, 919 words, 118 lines.
+- Body: 6,193 characters, 919 words, 117 lines.
 - Validation: the cases in the reference were host-verified in earlier repository reviews;
   the body itself was not evaluated in a controlled model comparison.
 
@@ -29,10 +29,11 @@ history because the rejected approach and its review are part of the record.
 
 - Added assertion-level RED, a seam-equivalent baseline, hot/failure branch mapping, a
   reviewer-delivery block and a stopping rule.
-- Body: 8,004 characters, 1,191 words, 146 lines (+29.2% over 0.1.0); two new references.
+- Body: 8,004 characters, 1,191 words, 145 lines (+29.2% over 0.1.0); two new references.
 - Independent verdict: revise, do not promote. Some evidence practices were useful, but the
   package overstated harness guarantees, mis-attributed host-forced continuations, forbade
-  all re-runs without conditions, and claimed a token bound from an uncalibrated estimate.
+  all re-runs without conditions, and its staging notes gave a chars/4 token estimate
+  without a tokenizer.
 - One evidence recommendation (delete the watched file, then expect the cached value) was
   itself wrong: the cache revalidated the name on every call, so the mutation forced a miss.
 - Superseded by 0.3.0. Not installed.
@@ -86,7 +87,7 @@ the generator.
   `examples/config-default-drift/` (constructed).
 - New `benchmarks/` static checks and scenario cases; `research/` findings, negative
   results, hypotheses and this validation record.
-- Body: 7,977 characters, 1,174 words, 139 lines (+11.9% over 0.3.0; stays under 8k).
+- Body: 7,582 characters, 1,101 words, 131 lines (+6.4% over 0.3.0; stays under 8k).
 - Description: "Verify claims against artifacts; prove tests can fail."
 - Validation: static checks and both examples pass on the publication host. No live-model
   comparison, activation measurement or real-tokenizer count. The improvement is a

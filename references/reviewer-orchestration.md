@@ -40,8 +40,8 @@ memorize.
 
 1. Dispatch, say in one line what is open, do the independent work that does not need the
    result, and end the turn. No sleep, no tail, no placeholder call: they defer delivery.
-2. Check a child with one `list`. If it is wedged, `stop` it and re-dispatch a narrower
-   scope; waiting is not a control action.
+2. Check a child once with the host's list operation. If it is wedged, stop it and
+   re-dispatch a narrower scope; waiting is not a control action.
 3. Require each reviewer to write a findings file with the pinned commit and a hash, and
    read it. The summary is a self-report; verify any side effect it claims yourself.
 4. A reviewer's verdict supports "a second context checked this", not `confirmed-host`.
@@ -61,6 +61,8 @@ Named for one implementation; keep the rules above when the host differs.
   a synthetic prompt and must answer with evidence or a named blocker.
 - `delegate_task` may trim a child summary and report `summary_truncated` /
   `summary_full_path`; the notification formats the final summary, not the transcript.
+- The host's `list` and `stop` operations are the control actions; a child's completion is
+  not proof that it joined.
 - End-turn cancellation of the parent does not stop detached background units. A gateway
   stop cancels the turn and leaves them running; slash `/stop` and `/new` call the
   session's interrupt path, and explicit session closure does too. Know which control was

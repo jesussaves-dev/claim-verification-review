@@ -35,7 +35,7 @@ Run on the publication host:
 
 ```text
 $ python3 benchmarks/run.py
-skill: 7977 chars, 1174 words, 139 lines (~1994 tokens at chars/4)
+skill: 7582 chars, 1101 words, 131 lines (~1895 tokens at chars/4)
 references: 4 files
 examples: 2; scenarios: 12
 PASS: static checks and examples
@@ -47,14 +47,15 @@ $ sh examples/config-default-drift/run.sh
 example: both outcomes reproduced
 ```
 
-`SKILL.md` SHA256: `30fd9e02fb6d34c005d0850036563c949f4fdf788147205bc9b66f5d6ff8d557`
+`SKILL.md` SHA256: `891eaff40a3fbd091a48066f81f733c22e0b2b019e24a9d1fd1cfe406c213e6e`
 (the hash changes if the body is edited; re-run `sha256sum`).
 
 What these checks establish:
 
 - the frontmatter parses and the description is within 60 characters;
 - every reference link resolves;
-- the sanitization scan finds no private path, project identifier, email or key prefix;
+- the sanitization scan, with the release term list, finds no private path, credential
+  prefix or configured project identifier;
 - the fixture PNGs, generator constant and documentation are read correctly;
 - the broken fixtures fail with the expected findings and the corrected fixtures pass.
 

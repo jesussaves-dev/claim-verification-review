@@ -1,4 +1,4 @@
-doc claim (first): 32x32
+doc claim (shipped): 32x32
 shipped icons: 3 files, all 32x32
 generator output: 128x128
 ok: documented shipped size matches the corpus

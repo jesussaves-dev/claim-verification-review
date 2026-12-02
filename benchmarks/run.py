@@ -4,6 +4,7 @@
 Not a model evaluation. It checks structure, sanitization, link integrity and that the
 examples reproduce their expected outcomes.
 """
+import argparse
 import json
 import re
 import subprocess
@@ -12,14 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCAN = {".md", ".py", ".sh", ".json", ".txt", ".yml", ".yaml"}
+# Generic sanitization patterns only. Project-specific terms are supplied with
+# --terms-file so this public repository does not ship the identifiers it screens for.
 BANNED = [
     "/home/",
-    "banana",
-    "retrop",
-    "sm4450",
-    "bananad",
+    "/Users/",
     "@gmail.com",
     "ghp_",
+    "gho_",
     "AKIA",
     "BEGIN PRIVATE KEY",
 ]
@@ -39,8 +40,56 @@ def frontmatter(text):
     return data
 
 
-def main():
+def history_errors(terms):
+    """Scan every reachable blob, including tags and old revisions, for banned terms."""
     errors = []
+    listed = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-list", "--objects", "--all"],
+        capture_output=True, text=True, check=False,
+    )
+    if listed.returncode != 0:
+        return ["history scan: not a git repository"]
+    seen = set()
+    for line in listed.stdout.splitlines():
+        sha, _, path = line.partition(" ")
+        if sha in seen or not path:
+            continue
+        seen.add(sha)
+        if path == "benchmarks/run.py":
+            continue  # the scanner holds the term list
+        blob = subprocess.run(
+            ["git", "-C", str(ROOT), "cat-file", "blob", sha],
+            capture_output=True, check=False,
+        ).stdout
+        if b"\x00" in blob[:1024]:
+            continue
+        low = blob.lower()
+        for needle in terms:
+            if needle.lower().encode() in low:
+                errors.append(f"history {path} ({sha[:8]}): banned {needle!r}")
+    print(f"history: {len(seen)} reachable blobs")
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--terms-file",
+        type=Path,
+        help="optional newline-separated private terms to screen; not committed",
+    )
+    args = parser.parse_args()
+    terms = list(BANNED)
+    if args.terms_file:
+        terms += [
+            line.strip()
+            for line in args.terms_file.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")
+        ]
+    print(f"terms: {len(terms)} configured")
+
+    errors = []
+    errors.extend(history_errors(terms))
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     meta = frontmatter(skill)
 
@@ -63,7 +112,7 @@ def main():
             continue  # the scanner holds the term list; scanning itself is meaningless
         text = path.read_text(encoding="utf-8", errors="replace")
         low = text.lower()
-        for needle in BANNED:
+        for needle in terms:
             if needle.lower() in low:
                 errors.append(f"{path.relative_to(ROOT)}: banned {needle!r}")
 

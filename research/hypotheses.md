@@ -28,8 +28,8 @@ Status: untested. The example demonstrates the method, not that the skill change
 
 ## H3 — The body increase is worth its context cost
 
-The body grew from 7,126 to 7,977 characters (+11.9%, about +213 tokens at chars/4). The
-added step and pitfall must buy a decision change.
+The body grew from 7,126 to 7,582 characters (+6.4%, about +114 tokens at chars/4). The
+added step and reference must buy a decision change.
 
 Test: V2 cost and quality, with a lean arm that has the reference but not the new body step.
 If the lean arm scores the same, drop the body text and keep the reference.

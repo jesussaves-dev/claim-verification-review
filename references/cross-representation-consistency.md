@@ -26,6 +26,11 @@ Two carriers may legitimately differ because they make different claims. "The se
 32x32" and "the generator emits 128x128" can both be true. The defect is an unexplained
 difference or a carrier presented as a different role than it has.
 
+Separate descriptive from normative claims. A descriptive claim ("what the code does
+today") follows executed behavior even when that behavior is a bug; a normative claim
+("what should ship") follows the intended contract. Do not turn a bug into the standard,
+and do not make documentation contradict the code without recording the defect.
+
 ## Procedure
 
 1. Write the claim as one sentence with units and version: "the shipped icon set is 32x32
@@ -40,8 +45,10 @@ difference or a carrier presented as a different role than it has.
    explains them.
 5. Gate the result: exit nonzero on an unexplained mismatch. Put the gate where the value
    matters (CI, generation, release), not only in a review note.
-6. Correct every carrier, not just the one named in the report. If the authority itself is
-   wrong, correct the authority first; do not make the prose agree with a broken tool.
+6. Correct every carrier that asserts the same claim, not just the one named in the
+   report. Record intentional role differences as exemptions. If the authority itself is
+   wrong, correct it first: descriptive text follows actual behavior (and records the bug),
+   while normative text follows the intended contract (and fixes the tool).
 
 ## Worked case: icon dimensions
 
@@ -52,10 +59,13 @@ said the current set was 32x32. The carriers were:
 |---|---|---|
 | Doc A | 128x128 | A belief about the shipped set |
 | Doc B | 32x32 | A belief about the shipped set |
-| Shipped override icons (57 files) | 32x32, all | What ships |
-| Working-set icons (53 files) | 32x32, all | What the build installs |
+| Shipped override icons (source-of-truth folder, 57 files) | 32x32, all | What ships |
+| Working-set icons (installed folder, 53 files) | 32x32, all | What the build installs |
 | Generator constant | 128 | The generator's canvas |
 | Renderer | accepts either, fits to the tile | What the display does |
+
+The two icon folders are different sets, not two measurements of one set; both were 32x32.
+The reproducible fixture uses three synthetic icons and does not reproduce the counts.
 
 The review's proposed fix was "change Doc A to 32x32". That is right about the shipped
 size and wrong as a complete correction: the generator really emits 128, so deleting that

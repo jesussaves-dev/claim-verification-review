@@ -3,6 +3,12 @@
 A repair that encodes a wrong belief about its dependency is worse than none: it passes
 its own tests and corrupts real inputs. Check the dependency first.
 
+Provenance note: these cases were observed on a specific 2026-12-02 host. The upstream
+commits and tool versions were not all preserved in the sanitized record; treat each case
+as an illustrative source-verified shape, not a reproducible version claim. Where a version
+is named, it is the one tested. A pinned specification counts as `source-verified`; an
+unpinned document is `hypothesis`.
+
 ## Rule
 
 The test suite proves internal consistency. Only the real consumer, or its pinned source,

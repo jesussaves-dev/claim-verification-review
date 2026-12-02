@@ -7,14 +7,16 @@ model behavior. No live-model result is published here.
 
 ```sh
 python3 benchmarks/run.py
+python3 benchmarks/run.py --terms-file /path/to/private-terms.txt
 ```
 
 Checks:
 
 - `SKILL.md` frontmatter: name, semantic version, description length and punctuation.
 - Every `references/...` link resolves.
-- Sanitization: no private paths, project identifiers, email addresses or key prefixes in
-  tracked text files.
+- Sanitization: no private paths, email addresses, key prefixes, or terms from an optional
+  private list in tracked text files. The public repository does not ship the private terms
+  it screens for; maintainers pass them with `--terms-file`.
 - `benchmarks/cases.json` parses and has the expected case count.
 - Both examples reproduce the broken and corrected outcomes exactly (`run.sh` diffs the
   output).

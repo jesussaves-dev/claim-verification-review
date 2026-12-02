@@ -22,6 +22,12 @@ Agent reviews fail in repeatable ways:
 The skill supplies a claim inventory, evidence classes, a RED/ownership/lifecycle
 procedure, and a cross-representation check.
 
+Design constraints:
+
+- **Model-independent** — no model names or model-specific instructions.
+- **Harness-independent** — the body names no agent tools; only the marked adapter does.
+- **Repository-independent** — no project names, private paths or copied fixtures.
+
 ## Install
 
 Hermes:
@@ -57,13 +63,8 @@ Start with `SKILL.md`. Load only the reference that matches the claim:
 
 ## Evidence model
 
-Every finding gets one class:
-
-- `confirmed-host` — a probe, executable or deterministic instrumented control flow ran.
-- `source-verified` — the pinned source or specification was read; nothing was executed.
-- `device-required` — needs hardware not present.
-- `not-reproduced` — the reproduction did not reproduce.
-- `hypothesis` — not yet tested.
+Every finding gets one class, defined in `SKILL.md`: `confirmed-host`, `source-verified`,
+`device-required`, `not-reproduced`, `hypothesis`.
 
 A reviewer's summary is evidence that a second context checked something, not
 `confirmed-host`. A green suite is not proof of a branch; name the assertion.
@@ -91,8 +92,9 @@ sh examples/config-default-drift/run.sh
 
 ## Validation status
 
-- v0.1.0–v0.3.0 content is preserved byte-for-byte from the 2026-12-02 development record,
-  including the rejected v0.2.0.
+- v0.1.0–v0.3.0 `SKILL.md` bodies are preserved byte-for-byte from the 2026-12-02
+  development record, including the rejected v0.2.0. Their references were sanitized for
+  publication; the change is recorded in `research/provenance.md`.
 - The v0.3.0 lifecycle, identity and fixture cases were reproduced on a host against the
   reviewed revisions; host delivery claims were source-read. No live model comparison was
   run.
@@ -109,14 +111,16 @@ sh examples/config-default-drift/run.sh
 | Codex | Plain Markdown + YAML frontmatter; discovery format untested. |
 | Other skill-capable agents | Body is model- and harness-independent; discovery and reference loading untested. |
 
-The body avoids harness-specific tool names except in the clearly marked Hermes adapter in
-`references/reviewer-orchestration.md`.
+The body names no agent tools; the only harness-specific text is the clearly marked Hermes
+adapter in `references/reviewer-orchestration.md`.
 
 ## Limitations
 
 - No measured accuracy, turn, token or wall-time improvement for any version.
 - The description's activation effect is unmeasured.
 - Portable shell cannot close a check-to-signal race; the residual is stated in the skill.
+- Linux only: the process-identity recipes use `/proc` and `pidfd`; macOS and Windows are
+  untested.
 - Cross-representation gates need a stable extractor. The examples use small parsers; real
   formats may need a schema or a pinned tool.
 - Examples are synthetic or sanitized; they demonstrate the method, not prevalence.
