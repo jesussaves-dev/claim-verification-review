@@ -44,3 +44,30 @@ Known limitations at this version:
   explicitly independent reruns.
 - Reviewer delivery described as unconditional when host stop gates can continue a turn.
 
+## 0.3.0 — 2026-12-02 — staged, independently reviewed
+
+Correction of 0.2.0 after a fresh-context review. Staged for approval, not installed.
+
+- Kept assertion-level RED with a seam-only baseline, and hot/failure branch mapping.
+- Added fixture ownership in setup (private namespace, fail closed), identity/lifetime
+  binding, serialized lifecycle transitions, and executable/socket/readiness isolation.
+- Replaced the universal no-rerun rule with execution identity plus justified reruns.
+- Moved reviewer mechanics to `references/reviewer-orchestration.md` and corrected host
+  attribution: a stop gate can continue a turn; a completion summary can be trimmed.
+- Body: 7,126 characters, 1,053 words, 126 lines (+15.1% over 0.1.0; -11.0% from 0.2.0).
+- Validation recorded: the seam/identity/cleanup cases were reproduced on the host against
+  the reviewed revisions; the host stop-gate and summary-trimming claims were source-read.
+  No live model comparison was run.
+- A second fresh-context review found two false statements in the reviewer reference (a
+  tree-state count and an over-broad cancellation claim); both were corrected before this
+  snapshot.
+
+Known limitations at this version:
+
+- No measured improvement in accuracy, turns, tokens or wall time.
+- The description change's activation effect is unmeasured.
+- Portable shell cannot close the check-to-signal race; the residual is stated rather than
+  hidden.
+- No hardware, real PID recycling or installed-service run.
+
+

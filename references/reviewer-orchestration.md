@@ -1,60 +1,67 @@
 # Reviewer orchestration
 
-How to dispatch an independent reviewer and read what comes back. Load this when the host
-runs subagents asynchronously, or when a review verdict arrived truncated or late.
+Load this when a host runs subagents asynchronously, or when a verdict arrived truncated or
+late. The body keeps the rules that hold everywhere; this file holds the host-dependent
+mechanics.
 
-## Mechanism (verify it in your host, not from memory)
+## Mechanism: read it from the host, not from memory
 
-In Hermes, a background `delegate_task` returns a handle immediately, and the consolidated
-result is injected as a new message **only after the parent ends a turn** — a reply with no
-tool call. The dispatch payload says exactly that ("Results are delivered only after you
-END YOUR TURN"), and the notification is one `[ASYNC DELEGATION BATCH COMPLETE — id]`
-message per dispatch unit by default. An interactive session takes this path; finite surfaces
-(one-shot `-q`, cron, a Kanban worker, a stateless HTTP request) run the batch
-synchronously and return it in the same turn, so the rule below applies only to the
-background path. The tool-use enforcement block asks every turn to either make progress
-with tools or deliver a final result; a status line is the second case, so leaving out the
-tool call is compliant.
+- Two delivery modes. A finite surface (one-shot, cron, a job worker, a stateless request)
+  may join the batch inline and return in the same turn. A background unit persists its
+  result and admits model-facing delivery between host turns — a progress card can appear
+  earlier than the result.
+- Delivery is per dispatch unit, not necessarily per call. A host may consolidate.
+- Live logs truncate tool results and summary bodies. A final summary may be trimmed too,
+  with a spill path reported instead; the completion carries the child's final summary, not
+  its whole conversation.
 
-The live transcript files are for watching a child work, not for waiting on it. Their tool
-results and summary bodies are truncated at the source; a findings table re-grepped from
-one is a partial copy of a report you will receive in full.
+Check which mode actually ran (the returned mode/status), rather than inferring it from a
+tool name.
 
-## The observed failure
+## What the source run showed — and what it did not
 
-Two reviewers were dispatched at 13:27:40. They finished at 13:33:32 and 13:40:03. The
-parent spent the next 14 minutes on 24 assistant turns — eight of them sleeping and tailing
-both transcripts (711 s of explicit `sleep`), sixteen of them no-op calls — read truncated
-fragments of each verdict, and produced the text-only reply that ended the run at 14:28:15.
-The consolidated completion message arrived one second later, 48 minutes after the children
-had finished. The review was then read again from that message and the same nits applied a
-second time; later `make test` runs repeated a tree that had not changed — ten invocations
-over four tree states, with the docs gate patched and reverted eight times.
+Two reviewers were dispatched; they finished at about 13:33 and 13:40, and the consolidated
+completion was admitted at 14:28 — roughly 48 to 55 minutes later, after the parent had
+already produced a text-only closing reply.
 
-Every step of that is a model decision, not a host requirement: the no-op tool calls
-(`true`, `echo stop`, `printf 'noop'`) used to "keep the turn alive" are precisely what
-deferred the result. The host behaviours that made it costly — delivery gated on turn end,
-truncated transcripts, one message per dispatch unit — are real and worth knowing; the reaction to
-them was the error.
+The correction matters: not every continued turn was the model's choice. The host's
+verification gate returned `verification_required` at 14:15, 14:22 and 14:36 and continued
+the same turn. A text-only reply is an attempt to close, not a guarantee of release; a
+prompt cannot override the host's stop gate.
+
+The model's own errors were real and separable: five explicit sleeps totalling 711 s, eight
+standalone no-op terminal calls used to "keep the turn alive", re-reading truncated
+transcript fragments instead of waiting, and ten `make test` invocations, some under a
+temporarily patched docs gate -- which is why those downstream passes are not clearance for
+the unmodified tree. Historical counts are a record for the evidence file, not rules to
+memorize.
 
 ## Rules
 
-1. Dispatch, say in one line what is open, end the turn. No sleep, no tail, no placeholder
-   call.
-2. To check a child, call `list` once. If it is wedged, `stop` it and re-dispatch a narrower
+1. Dispatch, say in one line what is open, do the independent work that does not need the
+   result, and end the turn. No sleep, no tail, no placeholder call: they defer delivery.
+2. Check a child with one `list`. If it is wedged, `stop` it and re-dispatch a narrower
    scope; waiting is not a control action.
-3. Treat the completion message as the verdict. Require each reviewer to write its findings
-   to a named file, because the transcript cannot be relied on for full text.
-4. A reviewer's summary is a self-report. Verify any side effect it claims (commit, URL,
-   file) yourself, and confirm each finding against the code line or probe before acting.
-   Findings are hypotheses in the same sense as the author's claims.
-5. Give each reviewer a disjoint scope, a pinned commit, a read-only tree, and an explicit
-   output shape. An unbounded "review this change" child stalls or returns nothing.
-6. When two reviews cover the same commit, compare their finding sets before applying
-   anything; duplicate nits are one change, not two.
+3. Require each reviewer to write a findings file with the pinned commit and a hash, and
+   read it. The summary is a self-report; verify any side effect it claims yourself.
+4. A reviewer's verdict supports "a second context checked this", not `confirmed-host`.
+   Confirm each finding against the code line or probe before acting on it.
+5. Cancellation is not quiescence. An accepted interrupt request is not proof the worker
+   joined; verify owned cleanup, or isolate outputs, before overlapping writers.
+6. Disjoint scopes, one pinned commit per reviewer, an explicit output shape. When two
+   reviews cover the same commit, compare finding sets before applying anything.
 
-## What the evidence supports
+## Host adapter (Hermes)
 
-A reviewer's verdict supports "this line of reasoning was checked by a second context"; it
-does not by itself support `confirmed-host`. Record the reviewer's evidence class with the
-finding, and promote only what you or a probe reproduced.
+Named for one implementation; keep the rules above when the host differs.
+
+- Background delegation results are admitted between host turns; interactive sessions take
+  that path, while finite CLI, cron and job-worker runs join inline.
+- The verification stop gate can continue a turn after a text-only close; the model receives
+  a synthetic prompt and must answer with evidence or a named blocker.
+- `delegate_task` may trim a child summary and report `summary_truncated` /
+  `summary_full_path`; the notification formats the final summary, not the transcript.
+- End-turn cancellation of the parent does not stop detached background units. A gateway
+  stop cancels the turn and leaves them running; slash `/stop` and `/new` call the
+  session's interrupt path, and explicit session closure does too. Know which control was
+  applied before assuming a child stopped.

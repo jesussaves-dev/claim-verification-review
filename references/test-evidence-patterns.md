@@ -1,87 +1,82 @@
 # Test evidence patterns
 
-Worked shapes for step 3 (RED that isolates the defect), step 4 (branch coverage) and
-step 6 (ownership and isolation). Names are placeholders; the shapes are what transfer.
+Worked shapes for the RED (step 3), branch (4), ownership (5-6) and lifecycle (7-8) steps.
+Names are placeholders; the shapes transfer.
 
-## 1. The baseline that ignores the seam (false green)
+## 1. The baseline that ignores the seam
 
 A supervisor script gains an env root (`RUN_DIR`) so a host test can point its pidfile,
-lock and log at a scratch directory. The first RED run used the untouched pre-fix script.
-That version ignores `RUN_DIR`, so it read the real system path, which does not exist on a
-workstation:
+lock and log at a scratch directory. The first RED used the untouched pre-fix script: it
+ignored `RUN_DIR`, read the real system path, and produced two meaningless results — one
+check "passed" because the code under test never ran, another failed for a missing
+directory.
 
-- "stop leaves a process that reused the number alone" **passed** — there was no pidfile,
-  so nothing was killed. The assertion was satisfied by the absence of the code under test.
-- "start reports a server" **failed** — for a missing directory, not the defect.
+The honest baseline is the pre-fix logic plus only the seam. Quote the failing line; a
+nonzero exit for an unrelated reason is not RED.
 
-Both outcomes are unrelated to the defect and the first one is a false green. The honest
-baseline is the pre-fix logic plus only the seam: keep a copy whose single delta from the
-fixed version is the defect, run the same test, and quote the failing line. With that,
-three checks failed with the defect's own signature (killed the stranger, trusted a stale
-number, left a SIGTERM-ignoring server running).
+The same review had a second seam in the wrapper: `up` started a hardcoded installed
+script, so a copy under test launched a different revision. Relocating the data root does
+not relocate the executable.
 
-Rule: if the baseline does not parse or honour the seam, it never reached the code under
-test and its result is not RED evidence. Show the differing line, not just a non-zero exit.
+## 2. Cache hit and miss
 
-## 2. Miss-only and hit-only coverage
+A daemon caches a pid. The self-test covered a cold scan, a miss, and a rescan after the
+name changed — never the cache *hit*. Making the cache permanently cold left the suite
+green, so the performance branch the cache exists for had no regression coverage.
 
-A daemon caches a process id. The new self-test exercised a cold scan, a miss, and a
-rescan after the process went away — never the cache *hit*. A regression that made the
-cache permanently cold (the performance reason the cache exists) would still pass. Review
-also found the fix changed a failure path's return value (a scan error now returns "not
-found" instead of the cached number) and no case pinned that difference.
+Recipe: instrument the harness, not production. Include the daemon's own source, count
+`opendir(3)` calls, and assert one scan for two stable lookups, one more after the comm
+changes, and none while the cached entry stays valid.
 
-Rule: list the branch behind each case. Add one that proves the hot path is taken — a
-second lookup that must return the cached value while a full scan would now produce a
-different answer (mutate the test-owned source between lookups) — and one that reaches the
-changed failure path. If the only observable difference needs a test-only flag in
-production code, decline the flag and state that only the miss path is covered. A shipping
-decision to accept that gap is fine; an unstated gap presented as coverage is not.
+A wrong recipe worth knowing: "delete the comm file, then expect the cached pid" forces a
+miss, because the cache revalidates the name on every call. A mutation must preserve the
+prerequisites of the branch it measures.
 
-## 3. Process ownership versus pattern matching
+## 3. Fixture ownership: setup, not just cleanup
 
-A test helper backgrounded a sleeper to hold a lock. Cleanup ran `pkill -f 'sleep 31$'`.
-Two unrelated processes with the same argv matched, and the commit subject claimed
-ownership. Anchoring the pattern more tightly does not create ownership; it narrows the
-set of strangers you kill.
+A self-test wrote into a shared directory by name. An existing `4242/comm` was truncated,
+a symlink planted at `4242` was written through, and a comm in its own pid's directory was
+rewritten — while all three printed assertions said `1`. `mkdir`'s result controlled only
+the removal; both branches proceeded to `fopen(...,"w")`.
 
-Recipe: the lock-owning subshell `exec`s the sleeper so `$!` is the process itself, the
-test records that PID, and cleanup/INT/TERM traps kill and `wait` for exactly it. Add an
-identical unrelated stand-in before the run and assert it is still alive afterwards. Signal
-handling exercised only by reading the trap is not exercised — either send the signal in a
-case or label it reviewed-statically.
+Recipe: `mkdtemp` a private directory, build every fixture under it, fail the run when a
+setup step fails, remove the private directory at the end, and assert that preexisting
+regular files, directories and symlinks survive byte-for-byte with no entries added.
 
-## 4. The test that hangs instead of failing
+## 4. Process identity, not resemblance
 
-The same supervisor test asserted "stop terminates the server", then cleaned up with
-`kill $F $G; wait $F $G`. When `stop` was the thing under test and the assertion was about
-to fail, the stand-in was still running: `wait` blocked forever, the runner's timeout
-killed the whole command, and the failing assertion was never printed. The evidence run
-lost its output after 900 seconds.
+A wrapper accepted any argv containing the script name (`--note=not-worker.py.bak`),
+so `down` killed an unrelated sleeper. Identity is the exact argument, plus a lifetime
+binding: `(pid, /proc stat field 22 start time)` revalidated immediately before every
+signal. A match at entry is not a binding — the child can `exec`, and the number can be
+reused before the later `kill`.
 
-Recipe: bound every wait and join; in cleanup, kill before waiting; run the suite under an
-external timeout so a hang becomes a failure with a log. Prove it by running the pre-fix
-version: it must exit non-zero with the named assertion, not time out.
+State the residual plainly: the gap between the start-time check and the `kill(2)` needs a
+lifetime handle (`pidfd_open`) that a portable shell does not have.
 
-## 5. Fixture carry-over
+## 5. The test that hangs instead of failing
 
-An early case in an archive test needed to accept an unsigned package, so it set the
-"allow unsigned" switch. The switch was never cleared. The later case that was supposed to
-prove signature enforcement ran with the guard already off, and passed without proving
-anything.
+A test asserted "stop terminates the server", then cleaned up with `kill $F $G; wait $F $G`.
+Its subjects were finite sleepers that took TERM; what actually blocked was a bare `wait`
+on a subject that ignored TERM, which ran to the runner's timeout. The redirected log
+already held the failing assertions after that timeout: capture is not display.
 
-Rule: reset per case, and assert the guard is off immediately before the case that depends
-on it. A case that would pass with the feature removed is not evidence for the feature.
+Recipe: bound every wait, kill before waiting, synchronize on a readiness marker before
+sending the signal you expect to be ignored, and run under an outer timeout that preserves
+the log and reports surviving processes.
 
-## 6. The self-confirming round-trip
+## 6. Serialized lifecycle
 
-A writer escaped characters in quoted configuration values; the reader unescaped them; the
-tests round-tripped the two and passed. The real parser treats quoted values as literal
-bytes, so the pair agreed with each other and disagreed with every consumer: an existing
-saved value read back one byte short, and a maximum-length secret became one byte too long
-and was rejected.
+Cleanup did: `p = lookup` (may fail), `q = read the pidfile`, remove if `q == p`. A start
+can publish between the two reads, and the last one was the new generation: an
+`[ -z "$p" ] || ...` branch deleted a start's own pid and PIN even though the lookup had
+failed. `q == p` is equally not atomic: a start can replace both files between the compare
+and the unlink.
 
-Rule: a round-trip through the code's own writer and reader is a compatibility test between
-two halves of one assumption. Feed the new reader a legacy fixture produced by the old
-code, and feed the new writer's output to the real parser at its pinned version. See
-`external-contract-verification.md` for the probe recipe and evidence classes.
+Deterministic schedule: delay `rm` at the decision boundary with a PATH shim, start a
+server while the stop sleeps, then assert the new pid and PIN survive. Against the pre-fix
+wrapper this fails at exactly those two cases and at the substring and start-time identity
+cases beside them.
+
+Fix shape: one transition at a time (atomic `mkdir` lock; a lock whose owner is gone is
+renamed aside so one waiter reclaims it), and remove only the generation that was stopped.
