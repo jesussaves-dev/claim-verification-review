@@ -1,7 +1,7 @@
 ---
 name: claim-verification-review
-description: "Verify a claimed fix and prove its tests can fail."
-version: 0.1.0
+description: "Verify a claimed fix; prove its test fails without it."
+version: 0.2.0
 author: Hermes
 platforms: [linux, macos]
 metadata:
@@ -40,8 +40,15 @@ or credential access beyond the mandate.
 ## How to Run
 
 Gather with `read_file`/`search_files`, run probes through `terminal`, and produce one
-verdict per claim. Use `delegate_task` only when a second independent reading materially
-reduces risk; give each reviewer a disjoint scope and a findings file to write into.
+verdict per claim.
+
+## Independent Reviewers
+
+Delegate a reviewer only for a disjoint scope, pinned to a commit, read-only, with a
+findings **file**; the returned summary is a self-report. When the host runs it in the
+background, dispatch, state what is open in one line, then **end the turn with no tool
+call** — results then arrive between turns, so a no-op call defers them, and sleeping or
+tailing transcripts is not waiting. See `references/reviewer-orchestration.md`.
 
 ## Quick Reference
 
@@ -59,37 +66,56 @@ sh -n <script>; git diff --check           # structural gates only
    A claim with no possible artifact is already a finding.
 2. **Validate the premise before judging the patch.** Run the dependency in a
    parser-only/dry mode, or read the pinned primary source at the exact version. A
-   correct implementation of a wrong premise is a regression. See
-   `references/external-contract-verification.md`.
-3. **Classify each test, then prove the reproduction ones.** A reproduction test must
-   fail on the pre-fix code in a throwaway copy; a compatibility or characterization test
-   may legitimately pass both versions and is valued for preventing regressions, not for
-   proving the repair. Say which kind each new test is. Beware round-trip tests that
-   serialise and parse with the same wrong model — those are self-validating.
-4. **Hunt fixture contamination.** An earlier case's flag (allow-unsigned, skip-verify,
+   correct implementation of a wrong premise is a regression. A round-trip through the
+   code's own writer and reader is not a premise check; it tests one mistake against
+   itself. See `references/external-contract-verification.md`.
+3. **Build a RED that isolates the defect.** A reproduction test must fail on the pre-fix
+   code in a throwaway copy, *at the assertion the defect names*. When it needs a seam the
+   fix introduces (env root, port, fake /proc), the baseline is the pre-fix logic *plus
+   only that seam*: an old version that ignores the seam reads the real path and can pass
+   or fail for the wrong reason. Keep the seam-only copy and quote its failing line.
+   Classify each test: reproduction (fails before, passes after) or
+   characterization/compatibility (passes both; prevents regressions, proves nothing about
+   the repair). Worked cases: `references/test-evidence-patterns.md`.
+4. **Cover the branches the claim touches.** Name the branch each case exercises, with
+   one for the hot path and one for the failure path: a miss-only suite passes with a dead
+   cache, a hit-only suite never reaches the error branch. When a fix changes a failure
+   path's return value, pin it with a case that reaches it. If a branch cannot be observed
+   without production test-only code, say which branch is uncovered.
+5. **Hunt fixture contamination.** An earlier case's flag (allow-unsigned, skip-verify,
    offline, dry-run) silently neuters later assertions. Reset per case and assert the
-   guard is actually off before the case that depends on it.
-5. **Demand process ownership, not pattern matching.** `pkill -f 'sleep 31$'` kills
-   unrelated processes. Require the spawned PID to be recorded, killed and waited on,
-   with traps.
-6. **Rebuild on a clean base.** Recreate the change set in a disposable snapshot from the
+   guard is off before the case that depends on it.
+6. **Demand ownership and isolation, not pattern matching.** `pkill -f 'sleep 31$'` kills
+   unrelated processes; anchoring is not ownership. Record the spawned PID, kill and
+   `wait` for exactly it, trap cleanup, and assert an unrelated stand-in survives. Bound
+   every wait so a failing assertion reports instead of hanging; give each case its own
+   temp path, port and state.
+7. **Rebuild on a clean base.** Recreate the change set in a disposable snapshot from the
    common merge base; test each change alone and the combination. Green on the author's
    branch does not show branch independence.
-7. **Reject masked CI classifications.** When an early gate aborts the suite, "no new
+8. **Reject masked CI classifications.** When an early gate aborts the suite, "no new
    failures downstream" is unsupported — the checks never ran. Compare raw logs across
-   runs before accepting "pre-existing".
-8. **Grade every finding.** `confirmed-host` (probe or real tool executed),
+   runs before accepting "pre-existing", and name the checks the failing gate skipped.
+9. **Grade every finding.** `confirmed-host` (probe or real tool executed),
    `source-verified` (pinned source/ABI read, not executed), `device-required`,
    `not-reproduced`, `hypothesis`. Never promote by association; a passing suite does not
    clear a `device-required` item.
-9. **Correct only what is authorized, minimally.** Restore true behaviour, keep existing
-   assertions, add the missing negative cases, and record the correction as a patch file
-   beside the report.
+10. **Correct only what is authorized, minimally.** Restore true behaviour, keep existing
+    assertions, add the missing negative cases, and record the correction as a patch file
+    beside the report.
+
+## Stopping Rule
+
+Verification ends when every claim has an artifact current for the final tree; record the
+tree hash with the result. Re-running an unchanged command adds no evidence — a docs-only
+change needs only the gate it can affect, and a repeat request gets the recorded result
+and hash.
 
 ## Pitfalls
 
-- **Green suite as proof of behaviour** — a suite can be green because code and test
-  share the premise, or because the check never ran. Name the assertion, not the exit code.
+- **Green suite as proof of behaviour** — it can be green because code and test share the
+  premise, because the check never ran, or because the baseline ignored the seam. Name the
+  assertion and the branch, not the exit code.
 - **"Anchored" is not "owned"** — tightening a pattern-match cleanup still matches other
   people's processes.
 - **Bounding one recursion path** — object-depth limits do not prove a sibling parser
@@ -101,17 +127,19 @@ sh -n <script>; git diff --check           # structural gates only
   contract and the consequence before downgrading it.
 - **Probes that expose key material** — use synthetic SSIDs/passphrases in diagnostics,
   never a real credential, and redact captured configuration in reports.
-- **Rerunning everything to appear thorough** — target the changed surface; one focused
-  rerun after a late async result is enough.
 
 ## Verification
 
-The reproduction test fails on the pre-fix copy and passes after the fix; every report
-item names its evidence class and the probe or source that decided it;
-`git diff --exit-code HEAD -- <reviewed paths>` shows no unintended edits to the tree.
+The reproduction test fails on the pre-fix copy at the named assertion and passes after the
+fix; branch coverage is stated; every report item names its evidence class and the source
+that decided it; the tree hash is recorded; `git diff --exit-code HEAD -- <reviewed paths>`
+shows no unintended edits.
 
 ## References
 
-- `references/external-contract-verification.md` — worked cases: literal quoted values,
-  ioctl type-0 bitmaps, tar implementation differences, test seams, prefix allowlists,
-  and limit contracts. Load it when judging any external-behaviour claim.
+- `references/external-contract-verification.md` — quoted literals, ioctl bitmaps, tar
+  formats, seams, allowlists, limit contracts.
+- `references/test-evidence-patterns.md` — RED/seam, cache hit/miss, owned-PID,
+  bounded-wait, fixture carry-over, self-confirming round-trip.
+- `references/reviewer-orchestration.md` — async delivery and reviewer evidence. Related:
+  `requesting-code-review` (diff hygiene, staging), `test-driven-development` (RED-GREEN).
