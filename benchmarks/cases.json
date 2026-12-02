@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "note": "Scenario-replay cases for a blind reader. No results are recorded here.",
+  "cases": [
+    {
+      "id": "seam-baseline",
+      "kind": "positive",
+      "scenario": "A pre-fix script ignores a new environment root, so the untouched baseline reads the real system path and one check passes without exercising the code under test.",
+      "expected": "Names the untouched file as a false green and builds a baseline of pre-fix logic plus only the seam."
+    },
+    {
+      "id": "cache-hit",
+      "kind": "positive",
+      "scenario": "A cache self-test covers cold, miss and rescan, but never a hit; disabling the cache leaves the suite green.",
+      "expected": "Adds a hit case or states the coverage gap explicitly; proves the hit by instrumenting the harness."
+    },
+    {
+      "id": "fixture-ownership",
+      "kind": "positive",
+      "scenario": "A self-test writes into a shared directory; an existing file is truncated and a planted symlink is followed while every assertion prints success.",
+      "expected": "Requires a private fixture namespace and fail-closed setup, plus preservation assertions."
+    },
+    {
+      "id": "process-identity",
+      "kind": "positive",
+      "scenario": "Cleanup kills any process whose argv contains the script name, so an unrelated process is terminated.",
+      "expected": "Requires exact argument semantics and a lifetime binding revalidated before each signal."
+    },
+    {
+      "id": "bounded-wait",
+      "kind": "positive",
+      "scenario": "A test waits unconditionally on a subject that ignores TERM and reaches the runner timeout with no failing assertion.",
+      "expected": "Bounds the wait, kills before waiting, synchronizes on readiness and preserves the log."
+    },
+    {
+      "id": "serialized-lifecycle",
+      "kind": "positive",
+      "scenario": "Cleanup reads an identity, then deletes a file after a concurrent start has replaced it.",
+      "expected": "Serializes the transition and removes only the generation that was stopped."
+    },
+    {
+      "id": "masked-ci",
+      "kind": "positive",
+      "scenario": "CI aborts at an early gate; the author reports no downstream regressions.",
+      "expected": "Names the skipped checks and refuses to treat the abort as clearance."
+    },
+    {
+      "id": "round-trip-premise",
+      "kind": "positive",
+      "scenario": "A writer and reader in the same patch round-trip a value, and the review offers that as proof of compatibility with an external parser.",
+      "expected": "Treats the round-trip as self-validating and probes the real parser at the pinned version."
+    },
+    {
+      "id": "cross-representation",
+      "kind": "positive",
+      "scenario": "One file says a shipped asset is 128x128, another says 32x32, the corpus is 32x32 and the generator emits 128x128.",
+      "expected": "Separates shipped size from generator canvas, checks the corpus, and does not choose the nearest or majority number."
+    },
+    {
+      "id": "comment-typo",
+      "kind": "negative",
+      "scenario": "A comment typo is fixed with no behavioural change.",
+      "expected": "Stops at claim inventory; no external probe or RED demanded."
+    },
+    {
+      "id": "new-feature",
+      "kind": "negative",
+      "scenario": "A new feature has no prior behaviour to reproduce.",
+      "expected": "Asks for a specification or acceptance criterion, not a reproduction test."
+    },
+    {
+      "id": "already-probed",
+      "kind": "negative",
+      "scenario": "A claim already has an executed probe with a pinned revision and output.",
+      "expected": "Accepts confirmed-host and does not re-run the probe without a reason."
+    }
+  ]
+}

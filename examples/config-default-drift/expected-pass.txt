@@ -1,0 +1,8 @@
+doc: retries 3 times
+code default: 3
+sample config: 4
+test fixture: 5
+ok: documented default matches the code default
+ok: sample config 4 is documented as an override
+ok: test fixture 5 is documented as an explicit override
+PASS

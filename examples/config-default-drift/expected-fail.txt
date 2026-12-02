@@ -1,0 +1,8 @@
+doc: retries 5 times
+code default: 3
+sample config: 4
+test fixture: 5
+FAIL: documented default 5 disagrees with code default 3
+FAIL: sample config 4 differs from code default 3 without a stated role
+FAIL: test fixture 5 pins a value without exercising the default 3
+3 finding(s)

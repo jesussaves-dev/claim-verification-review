@@ -56,8 +56,8 @@ contract without them. If the platform binary is absent on the host, the result 
 `tests/run.sh` used `: "${HOST_ADDR=192.0.2.10}"` — `=` assigns only when the
 variable is **unset**; an exported empty value survives (`:-` would also replace an empty
 one). In the settings source, any non-NULL `getenv("HOST_ADDR")` — including `""` — skips
-the wireless interface discovery entirely, so the pin is deterministic but also live at runtime for anyone
-who sets it.
+interface discovery entirely, so the pin is deterministic but also live at runtime for
+anyone who sets it.
 
 Lesson: read the expansion operator and the consumer branch, not the comment. Test unset,
 empty and non-empty separately, and do not present a runtime override as inert because a

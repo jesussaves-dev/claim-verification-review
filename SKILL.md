@@ -1,7 +1,7 @@
 ---
 name: claim-verification-review
-description: "Verify a claimed fix; prove its test can fail."
-version: 0.3.0
+description: "Verify claims against artifacts; prove tests can fail."
+version: 0.4.0
 author: Hermes
 platforms: [linux, macos]
 metadata:
@@ -23,6 +23,7 @@ without authorization.
 - Self-review: the repair passes locally and you are about to call it done
 - "Independently review <agent>'s completed work" / "verify these PRs"
 - A commit asserts a mechanism ("owned", "bounded", "pinned") or CI is called "pre-existing"
+- A doc, config, fixture or asset states a value that code also encodes
 
 ## Prerequisites
 
@@ -48,8 +49,12 @@ host runs the unit. Background delivery, yield rules, truncation and cancellatio
 
 ## Procedure
 
-1. **Inventory claims.** One line per claim plus the artifact that would prove it. A claim
-   with no possible artifact is already a finding.
+1. **Inventory claims and carriers.** One line per claim plus the artifact that would prove
+   it. For a value (size, count, path, version, limit), list every carrier: prose, code,
+   config, fixture, shipped artifact, schema. Name the authority -- executed behavior or
+   measured corpus, not the newest edit -- and compare. A claim with no artifact is a
+   finding; two internally consistent carriers that disagree are too. See
+   `references/cross-representation-consistency.md`.
 2. **Validate the premise.** Run the dependency dry or read the pinned primary source at
    the exact version; a correct implementation of a wrong premise is a regression. See
    `references/external-contract-verification.md`.
@@ -107,14 +112,18 @@ patched-gate pass as the verdict on the unmodified tree.
 - **Bounding one recursion path** -- a depth limit does not prove a sibling parser safe.
 - **Unverified rejections** -- confirm against primary source in both directions.
 - **Limits dismissed as cosmetic** -- an off-by-one cap can violate a documented contract.
+- **One value, many carriers** -- prose, a constant, a default and a fixture can each look
+  right alone and still disagree. Extract the value, name the authority; do not copy the
+  nearest number.
 
 ## Verification
 
 The reproduction fails on the seam-equivalent pre-fix copy at the named assertion and
 passes after; each case names its branch and uncovered ones are stated; each report item
-names its evidence class and deciding source; the execution identity and the preservation
-witness (what it covers) are recorded; `git diff --exit-code HEAD -- <reviewed paths>`
-shows no unintended edits.
+names its evidence class and deciding source; each changed value has every carrier updated
+or an exemption recorded; the execution identity and the preservation witness (what it
+covers) are recorded; `git diff --exit-code HEAD -- <reviewed paths>` shows no unintended
+edits.
 
 ## References
 
@@ -123,4 +132,8 @@ shows no unintended edits.
 - `references/test-evidence-patterns.md` -- seam-only baseline, cache hit/miss, fixture
   ownership, process identity, bounded waits, serialized lifecycle.
 - `references/reviewer-orchestration.md` -- background delivery, findings artifacts,
-  cancellation, host adaptation. Related: `requesting-code-review`, `test-driven-development`.
+  cancellation, host adaptation.
+- `references/cross-representation-consistency.md` -- one value in prose, code, config,
+  tests and contracts: authority order, drift and a deterministic gate.
+
+Related: `requesting-code-review`, `test-driven-development`.

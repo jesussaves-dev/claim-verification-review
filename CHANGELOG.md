@@ -70,4 +70,36 @@ Known limitations at this version:
   hidden.
 - No hardware, real PID recycling or installed-service run.
 
+## 0.4.0 — 2026-12-02
+
+Adds cross-representation consistency after a documentation review found one icon size
+asserted as 128x128 in one file, 32x32 in another, 32x32 in the shipped corpus and 128x128 in
+the generator.
+
+- New step 1 wording: inventory carriers (prose, code, config, fixture, shipped artifact,
+  schema), assign authority per claim, and treat disagreement between internally consistent
+  carriers as a finding.
+- New pitfall: one value, many carriers; do not copy the nearest or majority number.
+- New reference: `references/cross-representation-consistency.md`, with the icon case,
+  authority table, generalizations and failure modes.
+- New examples: `examples/icon-dimension-contradiction/` (observed, sanitized) and
+  `examples/config-default-drift/` (constructed).
+- New `benchmarks/` static checks and scenario cases; `research/` findings, negative
+  results, hypotheses and this validation record.
+- Body: 7,977 characters, 1,174 words, 139 lines (+11.9% over 0.3.0; stays under 8k).
+- Description: "Verify claims against artifacts; prove tests can fail."
+- Validation: static checks and both examples pass on the publication host. No live-model
+  comparison, activation measurement or real-tokenizer count. The improvement is a
+  hypothesis, not a validated effect.
+
+Known limitations at this version:
+
+- Cross-representation extraction is regex-based in the examples; real formats may need a
+  parser and a stable exemption mechanism.
+- The description change's routing effect is unmeasured.
+- The icon example uses synthetic 32x32 fixtures; counts and roles are from the observed
+  case.
+- Compatibility with agents other than Hermes is untested.
+
+
 

@@ -1,0 +1,6 @@
+doc claim (first): 128x128
+shipped icons: 3 files, all 32x32
+generator output: 128x128
+FAIL: documented shipped size 128x128 disagrees with corpus 32x32
+FAIL: generator output 128x128 is not documented as a separate role
+2 finding(s)
